@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The London Cafe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Newsreader:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root{
+    --red:#A32638;
+    --red-deep:#5C1620;
+    --red-soft:#C94456;
+    --white:#FFFFFF;
+    --paper:#FBF0E4;
+    --card:#FFFAF3;
+    --ink:#2A1216;
+    --ink-soft:#8A5A5F;
+    --line:#EDDDC8;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--red-deep);
+    color:var(--ink);
+    font-family:'Newsreader', serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  /* ================= LANDING ================= */
+  #landing{
+    position:fixed; inset:0;
+    z-index:10;
+    display:flex; align-items:center; justify-content:center;
+    transition:opacity .5s ease, visibility .5s ease;
+  }
+  #landing.hidden{ opacity:0; visibility:hidden; pointer-events:none; }
+
+  #bgVideo{
+    position:absolute; inset:0;
+    width:100%; height:100%;
+    object-fit:cover;
+    z-index:1;
+  }
+  .video-fallback{
+    position:absolute; inset:0;
+    z-index:0;
+    background:
+      radial-gradient(circle at 30% 20%, rgba(169,38,56,0.35), transparent 55%),
+      radial-gradient(circle at 75% 80%, rgba(92,22,32,0.6), transparent 55%),
+      linear-gradient(160deg, #2b0d12, #5C1620 60%, #2b0d12);
+  }
+  .overlay{
+    position:absolute; inset:0;
+    background:linear-gradient(180deg, rgba(20,6,8,0.55) 0%, rgba(20,6,8,0.35) 40%, rgba(20,6,8,0.78) 100%);
+    z-index:2;
+  }
+
+  .landing-content{
+    position:relative; z-index:3;
+    text-align:center;
+    padding:32px 24px;
+    width:100%;
+    max-width:420px;
+  }
+  .logo-wrap{
+    width:clamp(150px,44vw,200px);
+    margin:0 auto 22px;
+    padding:8px;
+    background:rgba(255,255,255,0.92);
+    border-radius:50%;
+    filter:drop-shadow(0 12px 30px rgba(0,0,0,0.55));
+  }
+  .logo-wrap img{
+    width:100%; height:auto; display:block; border-radius:50%;
+  }
+  .landing-content .sub{
+    font-family:'Newsreader', serif;
+    font-style:italic;
+    font-size:14px;
+    color:#f3d9dc;
+    letter-spacing:0.4px;
+    margin:0 0 40px;
+  }
+
+  .menu-cta{
+    display:block;
+    width:100%;
+    background:var(--white);
+    color:var(--red);
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-style:italic;
+    font-size:19px;
+    padding:16px 20px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    box-shadow:0 8px 24px rgba(0,0,0,0.4);
+    margin-bottom:18px;
+    transition:transform .15s ease;
+  }
+  .menu-cta:active{ transform:scale(0.98); }
+
+  .action-row{
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:10px;
+  }
+  .action-btn{
+    display:flex; flex-direction:column; align-items:center; gap:6px;
+    background:rgba(255,255,255,0.1);
+    border:1px solid rgba(255,255,255,0.4);
+    backdrop-filter:blur(4px);
+    color:var(--white);
+    padding:12px 6px;
+    border-radius:12px;
+    text-decoration:none;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.3px;
+    cursor:pointer;
+    transition:background .15s ease, transform .15s ease;
+  }
+  .action-btn:active{ transform:scale(0.96); }
+  .action-btn:hover{ background:rgba(255,255,255,0.22); }
+  .action-btn svg{ width:20px; height:20px; }
+
+  .lang-toggle{
+    position:absolute;
+    top:18px; right:18px;
+    z-index:4;
+    background:rgba(255,255,255,0.15);
+    border:1px solid rgba(255,255,255,0.5);
+    backdrop-filter:blur(4px);
+    color:var(--white);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.5px;
+    padding:7px 12px;
+    border-radius:999px;
+    cursor:pointer;
+  }
+  .lang-toggle:hover{ background:rgba(255,255,255,0.28); }
+
+  .wifi-pop{
+    position:absolute;
+    bottom:18px; left:50%; transform:translateX(-50%) translateY(8px);
+    z-index:3;
+    background:var(--white);
+    border:1px solid rgba(163,38,56,0.3);
+    border-radius:10px;
+    padding:12px 20px;
+    text-align:center;
+    opacity:0; visibility:hidden;
+    transition:opacity .2s ease, transform .2s ease, visibility .2s ease;
+    white-space:nowrap;
+  }
+  .wifi-pop.open{ opacity:1; visibility:visible; transform:translateX(-50%) translateY(0); }
+  .wifi-pop .label{ font-family:'IBM Plex Mono', monospace; font-size:9px; color:var(--red); letter-spacing:1px; text-transform:uppercase; }
+  .wifi-pop .value{ font-family:'Fraunces', serif; font-size:18px; color:var(--ink); margin-top:2px; }
+
+  /* ================= MENU VIEW ================= */
+  #menuView{
+    position:fixed; inset:0;
+    background:var(--paper);
+    z-index:5;
+    overflow-y:auto;
+    transform:translateY(100%);
+    transition:transform .45s cubic-bezier(.22,.9,.32,1);
+  }
+  #menuView.open{ transform:translateY(0); }
+
+  header.mheader{
+    position:sticky; top:0; z-index:20;
+    background:var(--red);
+    color:var(--white);
+    box-shadow:0 6px 16px rgba(0,0,0,0.18);
+  }
+  .mtop{
+    display:flex; align-items:center; gap:10px;
+    padding:16px;
+  }
+  .back-btn{
+    background:transparent; border:1px solid rgba(255,255,255,0.45);
+    color:var(--white); border-radius:8px; padding:7px 11px;
+    font-family:'IBM Plex Mono', monospace; font-size:12px; cursor:pointer;
+    flex:none;
+  }
+  .mtop h2{
+    font-family:'Fraunces', serif; font-weight:600; font-style:italic; font-size:19px; margin:0;
+    flex:1; text-align:center;
+    padding-right:44px;
+  }
+
+  main.mmain{
+    max-width:640px; margin:0 auto; padding:20px 16px 60px;
+  }
+
+  /* ---- category grid screen ---- */
+  #catGrid{
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .cat-card{
+    display:flex; align-items:center; gap:14px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 16px;
+    cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease;
+    text-align:left;
+  }
+  .cat-card:active{ transform:scale(0.98); }
+  .cat-card:hover{ box-shadow:0 4px 14px rgba(163,38,56,0.12); }
+  .cat-icon{
+    flex:none; width:46px; height:46px; border-radius:50%;
+    background:var(--red);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--white);
+    overflow:hidden;
+  }
+  .cat-icon img{ width:100%; height:100%; object-fit:cover; }
+  .cat-icon svg{ width:22px; height:22px; }
+  .cat-info{ flex:1; min-width:0; }
+  .cat-info .cname{
+    font-family:'Fraunces', serif; font-weight:600; font-style:italic;
+    font-size:17px; color:var(--ink);
+  }
+  .cat-info .ccount{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .cat-chevron{ flex:none; color:var(--red); }
+
+  /* ---- item list screen ---- */
+  #catItems{ display:none; }
+  .cat-title-row{
+    display:flex; align-items:center; gap:10px;
+    margin:0 0 18px;
+  }
+  .cat-title-row .rule{ flex:1; height:1px; background:linear-gradient(to right, var(--line), transparent); }
+  .cat-title-row h3{
+    font-family:'Fraunces', serif; font-weight:600; font-style:italic; font-size:22px;
+    color:var(--red); margin:0; white-space:nowrap;
+  }
+
+  .item{
+    display:flex; gap:12px;
+    background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:10px; margin-bottom:10px;
+    cursor:pointer;
+    transition:transform .12s ease;
+  }
+  .item:active{ transform:scale(0.98); }
+  .thumb{
+    flex:none; width:56px; height:56px; border-radius:8px;
+    background:var(--red);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--white); font-family:'Fraunces', serif; font-weight:600; font-size:18px;
+    overflow:hidden;
+  }
+  .thumb img{ width:100%; height:100%; object-fit:cover; }
+
+  /* ---- item detail modal ---- */
+  .item-modal-backdrop{
+    position:fixed; inset:0; z-index:50;
+    background:rgba(20,6,8,0.72);
+    backdrop-filter:blur(2px);
+    display:flex; align-items:flex-end; justify-content:center;
+    opacity:0; visibility:hidden;
+    transition:opacity .25s ease, visibility .25s ease;
+    cursor:pointer;
+  }
+  .item-modal-backdrop.open{ opacity:1; visibility:visible; }
+  .item-modal{
+    width:100%; max-width:520px;
+    max-height:88vh;
+    background:var(--paper);
+    border-radius:20px 20px 0 0;
+    overflow-y:auto;
+    transform:translateY(30px);
+    transition:transform .25s ease;
+    cursor:default;
+  }
+  .item-modal-backdrop.open .item-modal{ transform:translateY(0); }
+  .item-modal-photo{
+    width:100%; height:240px;
+    background:var(--red);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--white); font-family:'Fraunces', serif; font-weight:600; font-size:64px;
+    overflow:hidden;
+  }
+  .item-modal-photo img{ width:100%; height:100%; object-fit:cover; }
+  .item-modal-body{ padding:22px 22px 34px; }
+  .item-modal-row{ display:flex; align-items:baseline; gap:10px; margin-bottom:6px; }
+  .item-modal-name{ font-family:'Fraunces', serif; font-weight:600; font-style:italic; font-size:24px; color:var(--ink); flex:1; }
+  .item-modal-price{ font-family:'IBM Plex Mono', monospace; font-size:18px; color:var(--red); font-weight:600; white-space:nowrap; }
+  .item-modal-desc{ font-size:15px; font-style:italic; color:var(--ink-soft); line-height:1.6; margin:10px 0 16px; }
+  .item-modal-meta{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .item-modal-hint{
+    text-align:center; margin-top:20px;
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--ink-soft); opacity:0.7;
+  }
+
+  .loading-state{
+    text-align:center; padding:60px 20px; color:var(--ink-soft);
+    font-family:'IBM Plex Mono', monospace; font-size:12px;
+  }
+  .scroll-top-btn{
+    position:fixed;
+    right:16px; bottom:24px;
+    z-index:30;
+    width:44px; height:44px;
+    border-radius:50%;
+    background:var(--red);
+    color:var(--white);
+    border:none;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 18px rgba(0,0,0,0.3);
+    cursor:pointer;
+    opacity:0; visibility:hidden;
+    transform:translateY(10px);
+    transition:opacity .2s ease, transform .2s ease, visibility .2s ease;
+  }
+  .scroll-top-btn.visible{ opacity:1; visibility:visible; transform:translateY(0); }
+  .scroll-top-btn svg{ width:20px; height:20px; }
+  .item-body{ flex:1; min-width:0; }
+  .item-row{ display:flex; align-items:baseline; gap:8px; }
+  .item-name{ font-size:15.5px; font-weight:500; color:var(--ink); }
+  .leader{ flex:1; border-bottom:1px dotted var(--ink-soft); opacity:0.35; transform:translateY(-4px); }
+  .price{ font-family:'IBM Plex Mono', monospace; font-size:13.5px; color:var(--red); font-weight:600; white-space:nowrap; }
+  .desc{ margin:3px 0 6px; font-size:13px; font-style:italic; color:var(--ink-soft); line-height:1.4; }
+  .meta{ display:flex; gap:6px; flex-wrap:wrap; }
+  .kcal{ font-family:'IBM Plex Mono', monospace; font-size:9.5px; color:var(--ink-soft); border:1px solid var(--line); border-radius:4px; padding:1px 6px; }
+  .allergen{ font-size:9.5px; color:var(--red); border:1px solid var(--red); border-radius:4px; padding:1px 6px; font-family:'IBM Plex Mono', monospace; }
+
+  @media (prefers-reduced-motion: reduce){
+    .logo-wrap img{ animation:none; }
+    #menuView{ transition:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LANDING ================= -->
+<div id="landing">
+  <video id="bgVideo" autoplay muted loop playsinline poster="poster.jpg">
+    <source src="video.mp4" type="video/mp4">
+  </video>
+  <div class="video-fallback"></div>
+  <div class="overlay"></div>
+
+  <button class="lang-toggle" id="langToggle">EN</button>
+
+  <div class="landing-content">
+    <div class="logo-wrap"><img src="logo.jpeg" alt="The London Cafe"></div>
+    <p class="sub" id="subText">Alanya, Saray</p>
+
+    <button class="menu-cta" id="openMenu" data-i="cta">Menüyü Görüntüle</button>
+
+    <div class="action-row">
+      <button class="action-btn" id="wifiToggle">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 8.5a16 16 0 0 1 20 0"/><path d="M5.5 12.5a11 11 0 0 1 13 0"/><path d="M9 16.3a5.5 5.5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor" stroke="none"/></svg>
+        <span data-i="wifi">Wifi</span>
+      </button>
+      <a class="action-btn" href="https://wa.me/905383156107" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l1.4-4.2A8 8 0 1 1 9 19L4 20z"/></svg>
+        WhatsApp
+      </a>
+      <a class="action-btn" href="https://www.instagram.com/thelondoncafegarden/" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.2"/><circle cx="16.6" cy="7.4" r="0.6" fill="currentColor" stroke="none"/></svg>
+        Instagram
+      </a>
+      <a class="action-btn" href="https://share.google/JhXrzWpeCjXvxDiUb" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.4-7-11a7 7 0 0 1 14 0c0 4.6-7 11-7 11z"/><path d="M9.5 10.2l1.6 1.6 3.4-3.6"/></svg>
+        <span data-i="review">Değerlendir</span>
+      </a>
+    </div>
+
+    <div class="wifi-pop" id="wifiPop">
+      <div class="label" data-i="wifiLabel">Wifi Şifresi</div>
+      <div class="value" id="wifiValue">london2026</div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MENU ================= -->
+<div id="menuView">
+  <header class="mheader">
+    <div class="mtop">
+      <button class="back-btn" id="backBtn">‹ Geri</button>
+      <h2 id="mheaderTitle">Kategoriler</h2>
+    </div>
+  </header>
+  <main class="mmain">
+    <div id="catGrid"></div>
+    <div id="catItems"></div>
+  </main>
+  <button class="scroll-top-btn" id="scrollTopBtn" aria-label="Yukarı çık">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+  </button>
+</div>
+
+<!-- ================= ITEM DETAIL MODAL ================= -->
+<div class="item-modal-backdrop" id="itemModalBackdrop">
+  <div class="item-modal">
+    <div class="item-modal-photo" id="itemModalPhoto"></div>
+    <div class="item-modal-body">
+      <div class="item-modal-row">
+        <div class="item-modal-name" id="itemModalName"></div>
+        <div class="item-modal-price" id="itemModalPrice"></div>
+      </div>
+      <p class="item-modal-desc" id="itemModalDesc"></p>
+      <div class="item-modal-meta" id="itemModalMeta"></div>
+      <div class="item-modal-hint" id="itemModalHint">Kapatmak için herhangi bir yere dokunun</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= MENU DATA (gerçek menünüzden) ================= */
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRrx6zvL8SoGLWU1USaz2-0tKjyFwY26aVlMm8zwIm5DImJ04D3SKeHDG6Oots9HYdsOd9tfdIRoR6Q/pub?output=csv";
+
+let MENU = [];
+
+const ICONS = {
+  egg:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="3"/>',
+  leaf:'<path d="M12 2c-3 3-4 6-4 9a4 4 0 0 0 8 0c0-3-1-6-4-9z"/><path d="M12 15v7"/>',
+  bowl:'<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M8 12V8a4 4 0 0 1 8 0v4"/>',
+  soup:'<path d="M3 10h18l-1 4a8 8 0 0 1-16 0z"/><path d="M8 6c0-1 1-1 1-2s-1-1-1-2"/><path d="M14 6c0-1 1-1 1-2s-1-1-1-2"/>',
+  plate:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+  grill:'<path d="M4 8h16M4 8l2 12h12l2-12M9 8V5a3 3 0 0 1 6 0v3"/>',
+  pasta:'<circle cx="12" cy="14" r="7"/><path d="M8 10c1-2 2-3 4-3s3 1 4 3"/>',
+  pizza:'<path d="M12 3l9 16H3z"/><circle cx="12" cy="14" r="1" fill="currentColor" stroke="none"/><circle cx="10" cy="11" r="1" fill="currentColor" stroke="none"/>',
+  fries:'<path d="M6 9h12l-1.5 11h-9z"/><path d="M9 9V5M12 9V4M15 9V5"/>',
+  cake:'<rect x="4" y="10" width="16" height="9" rx="1"/><path d="M4 10l2-5h12l2 5"/><path d="M12 5V2"/>',
+  bottle:'<path d="M9 2h6v4l2 3v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V9l2-3z"/>',
+  tea:'<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h2a2 2 0 0 1 0 4h-2"/>',
+  coffee:'<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 10h2a2 2 0 0 1 0 4h-2"/><path d="M8 4c0 1-1 1-1 2M12 4c0 1-1 1-1 2"/>',
+  icecoffee:'<path d="M6 8h12l-1.5 12h-9z"/><path d="M9 8V5h6v3"/>',
+  shake:'<path d="M8 3h8l-1 4H9z"/><path d="M7 7h10l-1.5 13a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1z"/>',
+  cocktail:'<path d="M4 4h16l-8 9z"/><path d="M12 13v7M8 20h8"/>',
+  beer:'<path d="M5 8h10v11a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M15 10h2a2 2 0 0 1 0 4h-2"/><path d="M7 8c0-2 1-3 1-4s-1-1-1-2"/>',
+  wine:'<path d="M7 3h10l-1 8a4 4 0 0 1-8 0z"/><path d="M12 15v6M8 21h8"/>',
+  sushi:'<ellipse cx="12" cy="12" rx="8" ry="6"/><circle cx="12" cy="12" r="2.5"/>'
+};
+
+function guessIcon(title){
+  const t = title.toLowerCase();
+  const rules = [
+    [/kahvalt/, 'egg'],
+    [/başlan|baslan/, 'leaf'],
+    [/salata/, 'bowl'],
+    [/çorba|corba/, 'soup'],
+    [/soğuk kahve|soguk kahve/, 'icecoffee'],
+    [/kahve/, 'coffee'],
+    [/milkshake|smoothie/, 'shake'],
+    [/izgara/, 'grill'],
+    [/makarna/, 'pasta'],
+    [/pizza|burger/, 'pizza'],
+    [/atıştırma|atistirma|garnit/, 'fries'],
+    [/tatlı|tatli|meyve/, 'cake'],
+    [/soft|meşrubat/, 'bottle'],
+    [/sıcak içecek|sicak icecek/, 'tea'],
+    [/kokteyl|shot/, 'cocktail'],
+    [/bira/, 'beer'],
+    [/şarap|sarap|şampanya|likör|likor|sert alkoll/, 'wine'],
+    [/sushi/, 'sushi'],
+    [/ana yemek/, 'plate']
+  ];
+  for(const [re, icon] of rules){ if(re.test(t)) return icon; }
+  return 'plate';
+}
+
+function parsePrice(raw){
+  if(!raw) return '';
+  const digits = String(raw).replace(/[^\d]/g,'');
+  if(!digits) return '';
+  return parseInt(digits,10).toLocaleString('tr-TR') + ' ₺';
+}
+
+function slugify(str){
+  return str.toLowerCase()
+    .replace(/^\d+\.?\s*/, '')
+    .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s').replace(/ı/g,'i').replace(/ö/g,'o').replace(/ç/g,'c')
+    .replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+}
+
+/* ================= LOAD FROM GOOGLE SHEETS ================= */
+const gridEl = document.getElementById('catGrid');
+const itemsEl = document.getElementById('catItems');
+const headerTitle = document.getElementById('mheaderTitle');
+const backBtn = document.getElementById('backBtn');
+let screen = 'landing'; // landing | grid | items
+let currentCatId = null;
+let menuLoaded = false;
+
+function loadMenu(){
+  if(menuLoaded) return;
+  gridEl.innerHTML = '<div class="loading-state">Menü yükleniyor…</div>';
+  Papa.parse(SHEET_CSV_URL, {
+    download: true,
+    header: true,
+    skipEmptyLines: true,
+    complete: function(results){
+      buildMenuFromRows(results.data);
+      renderMenu();
+      menuLoaded = true;
+      if(screen === 'grid') showGrid();
+    },
+    error: function(){
+      gridEl.innerHTML = '<div class="loading-state">Menü şu anda yüklenemedi. Lütfen tekrar deneyin.</div>';
+    }
+  });
+}
+
+function buildMenuFromRows(rows){
+  const byCat = {};
+  const order = [];
+  rows.forEach(row => {
+    const catTitle = (row['Kategori'] || '').trim();
+    const name = (row['Ürün Adı'] || '').trim();
+    if(!catTitle || !name) return;
+    if(!byCat[catTitle]){
+      byCat[catTitle] = {
+        id: slugify(catTitle),
+        title: { tr: catTitle, en: (row['Category (EN)'] || '').trim(), ru: (row['Категория (RU)'] || '').trim() },
+        icon: guessIcon(catTitle),
+        img: '',
+        items: []
+      };
+      order.push(catTitle);
+    }
+    const catImg = (row['Kategori Fotoğraf URL'] || '').trim();
+    if(catImg && !byCat[catTitle].img){
+      byCat[catTitle].img = catImg;
+    }
+    byCat[catTitle].items.push({
+      n: { tr: name, en: (row['Product Name (EN)'] || '').trim(), ru: (row['Название (RU)'] || '').trim() },
+      d: { tr: (row['Açıklama'] || '').trim(), en: (row['Description (EN)'] || '').trim(), ru: (row['Описание (RU)'] || '').trim() },
+      p: parsePrice(row['Fiyat (₺)']),
+      k: (row['Kalori'] || '').trim() ? (row['Kalori'] || '').trim() + ' kcal' : '',
+      a: {
+        tr: (row['Alerjenler'] || '').trim() ? (row['Alerjenler'] || '').trim().split(',').map(s => s.trim()).filter(Boolean) : [],
+        en: (row['Allergens (EN)'] || '').trim() ? (row['Allergens (EN)'] || '').trim().split(',').map(s => s.trim()).filter(Boolean) : [],
+        ru: (row['Аллергены (RU)'] || '').trim() ? (row['Аллергены (RU)'] || '').trim().split(',').map(s => s.trim()).filter(Boolean) : []
+      },
+      img: (row['Fotoğraf URL'] || '').trim()
+    });
+  });
+  MENU = order.map(t => byCat[t]);
+}
+
+function pick(field){
+  return field[currentLang] || field.tr || '';
+}
+function pickArr(field){
+  const v = field[currentLang];
+  return (v && v.length) ? v : (field.tr || []);
+}
+
+function renderMenu(){
+  gridEl.innerHTML = '';
+  itemsEl.innerHTML = '';
+
+  MENU.forEach(cat => {
+    const catTitle = pick(cat.title).replace(/^\d+\.?\s*/, '');
+    const card = document.createElement('button');
+    card.className = 'cat-card';
+    const catIconHtml = cat.img
+      ? `<img src="${cat.img}" alt="${catTitle}" loading="lazy">`
+      : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${ICONS[cat.icon] || ICONS.plate}</svg>`;
+    card.innerHTML = `
+      <div class="cat-icon">${catIconHtml}</div>
+      <div class="cat-info">
+        <div class="cname">${catTitle}</div>
+        <div class="ccount">${cat.items.length} ${I18N[currentLang].itemsLabel}</div>
+      </div>
+      <svg class="cat-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>`;
+    const catImgEl = card.querySelector('.cat-icon img');
+    if(catImgEl){
+      catImgEl.addEventListener('error', () => {
+        card.querySelector('.cat-icon').innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">${ICONS[cat.icon] || ICONS.plate}</svg>`;
+      });
+    }
+    card.addEventListener('click', () => showItems(cat.id));
+    gridEl.appendChild(card);
+
+    const section = document.createElement('div');
+    section.id = 'sec-' + cat.id;
+    section.style.display = 'none';
+    const titleRow = document.createElement('div');
+    titleRow.className = 'cat-title-row';
+    titleRow.innerHTML = `<h3>${catTitle}</h3><div class="rule"></div>`;
+    section.appendChild(titleRow);
+
+    cat.items.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'item';
+      const itemName = pick(item.n);
+      const itemDesc = pick(item.d);
+      const itemAllergens = pickArr(item.a);
+      const allergenHtml = itemAllergens.map(a => `<span class="allergen">${a}</span>`).join('');
+      const kcalHtml = item.k ? `<span class="kcal">${item.k}</span>` : '';
+      const descHtml = itemDesc ? `<p class="desc">${itemDesc}</p>` : '';
+      const metaHtml = (item.k || itemAllergens.length) ? `<div class="meta">${kcalHtml}${allergenHtml}</div>` : '';
+      const thumbHtml = item.img ? `<img src="${item.img}" alt="${itemName}" loading="lazy">` : itemName.charAt(0);
+      el.innerHTML = `
+        <div class="thumb">${thumbHtml}</div>
+        <div class="item-body">
+          <div class="item-row"><span class="item-name">${itemName}</span><span class="leader"></span><span class="price">${item.p}</span></div>
+          ${descHtml}
+          ${metaHtml}
+        </div>`;
+      const thumbImgEl = el.querySelector('.thumb img');
+      if(thumbImgEl){
+        thumbImgEl.addEventListener('error', () => {
+          el.querySelector('.thumb').textContent = itemName.charAt(0);
+        });
+      }
+      el.addEventListener('click', () => openItemModal(item));
+      section.appendChild(el);
+    });
+
+    itemsEl.appendChild(section);
+  });
+}
+
+function showGrid(){
+  screen = 'grid';
+  gridEl.style.display = 'flex';
+  itemsEl.style.display = 'none';
+  document.querySelectorAll('#catItems > div').forEach(s => s.style.display = 'none');
+  headerTitle.textContent = I18N[currentLang].categories;
+  document.getElementById('menuView').scrollTo({top:0, behavior:'instant'});
+}
+function showItems(catId){
+  const cat = MENU.find(c => c.id === catId);
+  if(!cat) return;
+  screen = 'items';
+  currentCatId = catId;
+  gridEl.style.display = 'none';
+  itemsEl.style.display = 'block';
+  document.querySelectorAll('#catItems > div').forEach(s => s.style.display = 'none');
+  document.getElementById('sec-' + catId).style.display = 'block';
+  headerTitle.textContent = pick(cat.title).replace(/^\d+\.?\s*/, '');
+  document.getElementById('menuView').scrollTo({top:0, behavior:'instant'});
+}
+
+/* ================= NAV / INTERACTION ================= */
+document.getElementById('openMenu').addEventListener('click', () => {
+  document.getElementById('menuView').classList.add('open');
+  document.getElementById('landing').classList.add('hidden');
+  showGrid();
+  loadMenu();
+});
+backBtn.addEventListener('click', () => {
+  if(screen === 'items'){
+    showGrid();
+  } else {
+    document.getElementById('menuView').classList.remove('open');
+    document.getElementById('landing').classList.remove('hidden');
+    screen = 'landing';
+  }
+});
+document.getElementById('wifiToggle').addEventListener('click', () => {
+  document.getElementById('wifiPop').classList.toggle('open');
+});
+
+/* ================= ITEM DETAIL MODAL ================= */
+const itemModalBackdrop = document.getElementById('itemModalBackdrop');
+const itemModalPhoto = document.getElementById('itemModalPhoto');
+const itemModalName = document.getElementById('itemModalName');
+const itemModalPrice = document.getElementById('itemModalPrice');
+const itemModalDesc = document.getElementById('itemModalDesc');
+const itemModalMeta = document.getElementById('itemModalMeta');
+
+function openItemModal(item){
+  const name = pick(item.n);
+  const desc = pick(item.d);
+  itemModalName.textContent = name;
+  itemModalPrice.textContent = item.p;
+  itemModalDesc.textContent = desc;
+  itemModalDesc.style.display = desc ? 'block' : 'none';
+
+  if(item.img){
+    itemModalPhoto.innerHTML = `<img src="${item.img}" alt="${name}">`;
+    itemModalPhoto.querySelector('img').addEventListener('error', () => {
+      itemModalPhoto.textContent = name.charAt(0);
+    });
+  } else {
+    itemModalPhoto.textContent = name.charAt(0);
+  }
+
+  const kcalHtml = item.k ? `<span class="kcal">${item.k}</span>` : '';
+  const itemAllergens = pickArr(item.a);
+  const allergenHtml = itemAllergens.map(a => `<span class="allergen">${a}</span>`).join('');
+  itemModalMeta.innerHTML = kcalHtml + allergenHtml;
+  itemModalMeta.style.display = (item.k || itemAllergens.length) ? 'flex' : 'none';
+
+  itemModalBackdrop.classList.add('open');
+}
+function closeItemModal(){
+  itemModalBackdrop.classList.remove('open');
+}
+itemModalBackdrop.addEventListener('click', closeItemModal);
+
+/* ================= SCROLL TO TOP ================= */
+const scrollTopBtn = document.getElementById('scrollTopBtn');
+const menuViewEl = document.getElementById('menuView');
+menuViewEl.addEventListener('scroll', () => {
+  const nearBottom = menuViewEl.scrollTop + menuViewEl.clientHeight >= menuViewEl.scrollHeight - 40;
+  if(nearBottom){
+    scrollTopBtn.classList.add('visible');
+  } else {
+    scrollTopBtn.classList.remove('visible');
+  }
+});
+scrollTopBtn.addEventListener('click', () => {
+  menuViewEl.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+/* ================= LANGUAGE ================= */
+const I18N = {
+  tr:{ cta:"Menüyü Görüntüle", wifi:"Wifi", review:"Değerlendir", wifiLabel:"Wifi Şifresi", categories:"Kategoriler", back:"‹ Geri", sub:"Alanya, Saray", itemsLabel:"ürün" },
+  en:{ cta:"View Menu", wifi:"Wifi", review:"Review Us", wifiLabel:"Wifi Password", categories:"Categories", back:"‹ Back", sub:"Alanya, Turkey", itemsLabel:"items" },
+  ru:{ cta:"Смотреть меню", wifi:"Wifi", review:"Оставить отзыв", wifiLabel:"Пароль Wifi", categories:"Категории", back:"‹ Назад", sub:"Аланья, Турция", itemsLabel:"позиций" }
+};
+const LANG_CYCLE = ['tr', 'en', 'ru'];
+const LANG_LABEL = { tr:'TR', en:'EN', ru:'RU' };
+let currentLang = 'tr';
+const langToggle = document.getElementById('langToggle');
+
+function applyLang(){
+  const dict = I18N[currentLang];
+  document.querySelectorAll('[data-i]').forEach(el => {
+    const key = el.dataset.i;
+    if(dict[key]) el.textContent = dict[key];
+  });
+  document.getElementById('subText').textContent = dict.sub;
+  const nextLang = LANG_CYCLE[(LANG_CYCLE.indexOf(currentLang) + 1) % LANG_CYCLE.length];
+  langToggle.textContent = LANG_LABEL[nextLang];
+  backBtn.textContent = dict.back;
+
+  if(menuLoaded){
+    renderMenu();
+    if(screen === 'grid'){
+      showGrid();
+    } else if(screen === 'items' && currentCatId){
+      showItems(currentCatId);
+    }
+  } else if(screen === 'grid'){
+    headerTitle.textContent = dict.categories;
+  }
+}
+langToggle.addEventListener('click', () => {
+  currentLang = LANG_CYCLE[(LANG_CYCLE.indexOf(currentLang) + 1) % LANG_CYCLE.length];
+  applyLang();
+});
+applyLang();
+
+
+</script>
+
+</body>
+</html>
